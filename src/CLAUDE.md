@@ -627,8 +627,9 @@ Key JS structures (all near the top of the script):
   Mesuré après correction : position du bouton › identique sur 25 photos, en
   mobile comme en desktop. On peut donc avancer vite au doigt.
   **Bouton télécharger dans le bandeau** (`#diapo-dl`), visible aussi sur
-  mobile : même `mediaDownload()` que la visionneuse, donc l'ORIGINAL tel que
-  stocké sur Cloudinary, nommé par `nomFichierComplet()`. Le toucher met le
+  mobile : même chemin que la visionneuse (`telechargerUn()`), donc l'ORIGINAL
+  stocké sur Cloudinary, daté par `horodater()` (voir plus bas) et nommé par
+  `nomFichierComplet()`. Le toucher met le
   diaporama en pause, pour rester sur la photo qu'on a voulu garder.
 - **BULK DOWNLOAD SHIPS ONE ZIP, NOT 212 DOWNLOADS** (`.dl-sheet`, `DL`,
   `dlLancer()`, `nouveauZip()`, entry point `.dl-open` in the panel). The first
@@ -668,6 +669,50 @@ Key JS structures (all near the top of the script):
   counter but must NOT touch `DL` — it is a `const` declared further down, and
   reading it from an early render throws on the temporal dead zone, which kills
   the whole script silently.
+- **EVERY DOWNLOAD CARRIES THE SITE'S DATE INSIDE THE FILE** (`horodater()`,
+  `telechargerUn()`, 2026-12-06). Symptom: a photo well placed on the timeline
+  landed in the phone's gallery on the DOWNLOAD day. Cause: the stored file has
+  no capture date — the app's canvas re-encode wipes EXIF, some iPhone uploads
+  keep an EXIF block with no date in it (2 of Paul's 61 photos), Cloudinary
+  re-stamps videos — so the phone falls back to the file's arrival time. The
+  true date only lives in Firestore. The fix writes it into the bytes at
+  download time; **nothing stored is touched** (Firestore, Cloudinary).
+  - JPEG without EXIF: a minimal EXIF block after APP0 (DateTimeOriginal,
+    CreateDate, ModifyDate, OffsetTime*). GPS is written ONLY when `g.gps`
+    (a measured position): an estimated or hand-placed position never becomes
+    a GPS fix in a file, same promise as the map.
+  - JPEG whose EXIF has no date (orientation only, usually): replaced by a
+    fresh block that KEEPS the orientation, or the photo would turn.
+  - JPEG whose EXIF has a date: left byte-identical when it agrees with the
+    site (2 min with an offset tag, 3 h without — the zone is a guess), else
+    the three date strings are overwritten IN PLACE, 19 chars for 19, so
+    camera, orientation and GPS stay (Jehan's "10 June" files get the site's
+    19 August).
+  - MP4/MOV: creation/modification times of `mvhd`, every `tkhd`/`mdhd`,
+    rewritten in place (UTC seconds since 1904), unless within 2 min already.
+  - Anything else (HEIC, PNG, truncated header, any exception): the original
+    bytes, untouched.
+  No media stores its time zone, so `fuseauMinutes()` derives it from the
+  position: Cape Verde -1, Mauritania→Guinea 0, Morocco/W. Sahara +1, Europe
+  CET/CEST. **The site's displayed day wins**: if the guessed zone would move
+  the photo to another day than `g.date` (the app computed `date` in UTC for
+  EXIF-less media) and UTC keeps it on that day, the file is written in UTC
+  with `+00:00` — same instant, same day as the site.
+  The single-media buttons (`#lb-dl`, `#diapo-dl`) now fetch → `horodater()`
+  → blob, like the zip; the button pulses (`.busy`) meanwhile and ignores a
+  second tap. On ANY failure they click a fresh `<a download>` with the old
+  `fl_attachment` link — exactly the previous behaviour. The `href` stays set
+  so long-press/"open in new tab" still work.
+  Verified 2026-12-06 with exiftool/ffmpeg: synthetic cases (no EXIF, EXIF
+  without date, wrong date, right date, faststart and plain MP4, garbage) and
+  real media through real clicks in headless Chromium — Paul's dateless photo
+  gets 2026:08:11 23:59:05 +00:00 + its GPS, decoded pixels identical; an
+  already-correct iPhone original comes out byte-identical (cmp); a Cloudinary
+  video with no creation_time gets the site's instant, streams identical; a
+  3-file zip passes `unzip -t` with each file dated.
+  Testing gotcha on the Pi: Chromium's QUIC to Cloudinary crawls (2.4 MB in
+  226 s, curl 4 s) — launch with `--disable-quic` and serve media through
+  `page.route` from curl copies.
   Image/video support,
   **Duplicates are dropped on the way in**: same author, same capture second, same rounded position is the SAME medium sent twice — an upload cut mid-flight can have landed on Cloudinary without the app knowing, and the retry wrote a second document, so two thumbnails sat on top of each other. The fingerprint keeps the position on purpose: two of Gal's photos share a 14:00 fallback timestamp but are 36 km apart, and they are not duplicates. Nothing is deleted server-side, only the second copy is not drawn. The app now writes with a deterministic id so it stops creating them at all. captions, date, location provenance and thumbnail fallback. The lightbox caption leads with **who sent the medium** (`personName`), the first thing anyone asks in front of a photo; Drive files arrive anonymous, so when there is no author the date keeps the emphasis rather than a name being invented. Firebase v2
   media remain in the existing root `photos` collection for compatibility but
