@@ -2355,14 +2355,10 @@ function renderHybridTracks(){
   }
 }
 // La galerie est celle du voyage, pas celle du sujet : changer de trace ne doit
-// jamais faire disparaitre des photos de la carte. Seule la frise filtre encore,
-// puisqu'un media pris apres le jour affiche n'existe pas encore.
-function photoVisible(g){
-  const at=mediaIdentity(g).at;
-  return !(at&&at>dayWindowEnd());
-}
+// jamais faire disparaitre des photos de la carte. La frise non plus (choix de
+// Gal, 26/12/2026) : toutes les photos restent affichees, quel que soit le jour.
 function visibleGalleryIndices(){
-  return GALLERY.map((g,i)=>({g,i})).filter(x=>x.g.lat!=null&&photoVisible(x.g)).map(x=>x.i);
+  return GALLERY.map((g,i)=>({g,i})).filter(x=>x.g.lat!=null).map(x=>x.i);
 }
 // Point d'entrée des listeners Firebase : les positions sont recalculées à la
 // demande depuis les points acceptés, il n'y a plus de cache intermédiaire à
@@ -2507,9 +2503,13 @@ function refreshPhotos(){
   // le script entier (zone morte d'un `const`).
   const cpt=document.getElementById('dl-open-n');
   if(cpt)cpt.textContent=`${GALLERY.filter(g=>g&&g.file).length} fichiers`;
-  photoCluster.clearLayers();
   const markers = [];
   const visible=visibleGalleryIndices();
+  // La frise n'y change rien : inutile de tout reconstruire a chaque cran.
+  const etat=visible.map(i=>{const g=GALLERY[i];return [i,g.lat,g.lng,g.thumb,g.caption].join('|')}).join('\n');
+  if(etat===refreshPhotos.etat)return;
+  refreshPhotos.etat=etat;
+  photoCluster.clearLayers();
   visible.forEach(i => {
     const g=GALLERY[i];
     const m = L.marker([g.lat, g.lng], { pileImg: g.thumb, galleryIndex: i,
@@ -3494,7 +3494,7 @@ function render(){
   document.getElementById('s-pax').textContent=paxCount(rec);
   document.getElementById('s-day').textContent=`${idx+1} / ${REC.length}`;
   odoSet(document.getElementById('s-km'),traveledKm(P));
-  // La frise pilote la carte : traces, visages et médias suivent le jour choisi.
+  // La frise pilote la carte : traces et visages suivent le jour choisi, pas les photos.
   renderHybridTracks(); refreshFaces(); refreshPhotos();
   carsEl.innerHTML=vehiculesVendus(rec)
     ? renderAPied(rec)

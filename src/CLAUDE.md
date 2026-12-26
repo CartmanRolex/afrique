@@ -192,8 +192,8 @@ Key JS structures (all near the top of the script):
   reel alone silently shrinks everything it contains.
 - **The timeline drives the whole map** (`dayWindowEnd()`, `dayIsFuture()`,
   `stateAtDay()`): scrubbing is time travel. `render()` calls
-  `renderHybridTracks()`, `refreshFaces()` and `refreshPhotos()`, and every one
-  of them only keeps what was known by the **end of the selected local day**
+  `renderHybridTracks()`, `refreshFaces()` and `refreshPhotos()`; the first two
+  only keep what was known by the **end of the selected local day**
   (the last record stays open-ended at `Infinity` so live points appear at
   once). `stateAtDay(realPoint, onPlan)` is the single rule for "where is this
   subject that day": past and present use the last accepted GPS point; a future
@@ -292,7 +292,7 @@ Key JS structures (all near the top of the script):
   point, never the displayed day's, or it aims backwards and reopens the hole.
   Note this deliberately shows road the subject had not yet travelled at the
   displayed instant — the line is honest about the route, while positions,
-  faces and photos stay restricted to what was known that day.
+  and faces stay restricted to what was known that day.
 - **When no routed join passes nearby, the tail resumes the itinerary's own
   cached road** (`plannedRoadAhead()`). Same idea as `predictedRoad()`, applied
   to the plan's legs instead of its joins. The distance is measured on the ROAD
@@ -526,12 +526,12 @@ Key JS structures (all near the top of the script):
   no-op below two items, so a pile that yields no index cannot open a blank
   viewer.
 - `GALLERY` starts with shared Drive/build media `[{id, name, date, lat, lng,
-  gps, thumb, file}]` from `fetch_photos.py`. **`photoVisible()` filters on the
-  timeline only** — a medium shows once the displayed day has reached it. The
+  gps, thumb, file}]` from `fetch_photos.py`. **Every located medium is
+  always on the map**, whatever the timeline says (Gal's choice, 2026-12-26). The
   gallery belongs to the trip, not to the selected subject: changing trace must
   never make photos disappear from the map, so there is deliberately no
-  per-subject media filtering. `refreshPhotos()` renders the allowed
-  indices into `photoCluster`; the `#lightbox` it opens is scoped to one pile
+  per-subject media filtering. `refreshPhotos()` renders them
+  into `photoCluster` and does nothing when no medium changed; the `#lightbox` it opens is scoped to one pile
   (see above). **A medium being loaded says so** (`.lb-stage.chargement`): its
   own thumbnail shows instantly — already cached, it is the marker's — blurred
   under a spinner, so the previous photo leaves the screen the moment the arrow
