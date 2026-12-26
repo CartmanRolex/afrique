@@ -12,6 +12,7 @@ three literal tokens:
 - `__PHOTOS__`  ← contents of `photos.json`
 - `__GALLERY__` ← contents of `gallery.json` (`[]` if absent)
 - `__ROUTES__`  ← contents of `routes.json` (`{}` if absent)
+- `__GLOBE__`   ← `globe.js` (code, injected first, part of the build id)
 - `__BUILD__`   ← the build id, a hash of those four inputs plus the template
 
 `BUILD` powers the auto-refresh: the page fetches `version.json` uncached and
@@ -63,11 +64,7 @@ tall over a 323 px map at the default size, versus 390 px before). If the
 `+/-` buttons ever come back, the toolbar margin and that `max-height` offset
 both have to move down by the control's height.
 
-The basemap uses Esri's `World_Dark_Gray_Base` plus
-`World_Dark_Gray_Reference`. CARTO now renders an `API KEY REQUIRED` watermark
-without a key. Esri is native through zoom 16; `maxNativeZoom:16,maxZoom:19`
-lets Leaflet upscale for close inspection. Only the tile pane is darkened in
-CSS, so the route, photo piles and decorative markers keep their colours.
+The basemap is the globe of `globe.js` (see that section): no Leaflet tile layer.
 
 **Both cars always draw their travelled track**, and the selected subject is
 redrawn on top at full weight with its dashed future and pulsing marker.
@@ -597,34 +594,25 @@ Key JS structures (all near the top of the script):
   quelqu'un qui croira ce qu'il voit : c'est donc l'endroit où il ne faut pas.
   Carte à part (`diapoCarte()`), construite au premier lancement seulement —
   toucher à la carte principale ferait perdre à l'utilisateur le cadrage qu'il
-  avait choisi avant d'ouvrir le diaporama — avec `invalidateSize()` différé,
-  sans quoi Leaflet, né dans un conteneur caché, s'affiche en un quart de tuile
-  grise. Le **zoom appartient à celui qui regarde** (`DIAPO.zoom`, `zoomend`) :
-  forcer une valeur à chaque photo recadrait de force quelqu'un qui venait de
-  dézoomer pour situer un village dans son pays.
-  **La photo est posée en ABSOLU dans la scène, pas centrée dans une grille.**
-  `max-height:100%` sur un enfant de grille ne s'applique pas ici — le
-  pourcentage se résout contre une zone dont la hauteur dépend justement du
-  contenu — et une photo VERTICALE était mise à la largeur du cadre puis coupée
-  net : 979×1741 dans une scène de 979×843, plus de la moitié hors de l'écran.
-  Les photos de téléphone sont verticales ; en paysage le défaut ne se voyait
-  pas, et il a fallu de vraies photos pour qu'il saute aux yeux. Un cadre absolu
-  a des dimensions définies, et `object-fit:contain` fait alors ce qu'on lui
-  demande : l'image entière, au plus grand, jamais rognée. Ne jamais revenir à
-  `cover` ici — recadrer la photo de quelqu'un pour qu'elle remplisse mieux
-  l'écran, c'est décider à sa place de ce qu'on coupe.
+  avait choisi. Le globe occupe tout l'écran, son centre décalé à côté de la photo
+  (`globe.cadrer()`, dessous sur mobile). Le **zoom appartient à celui qui
+  regarde** (`DIAPO.zoom`, `zoomend`) ; les déplacements du diaporama
+  (`globe.glisser()`) ne déclenchent pas `zoomend`. Le marqueur est le visage de
+  l'auteur, il glisse d'une photo à la suivante sans laisser de trait.
+  **Les photos sont des tirages à bord blanc empilés** (`#diapo-scene figure`, les
+  4 derniers restent) avec auteur, date et légende sur le bord. Un tirage
+  n'arrive qu'une fois chargé. L'image est limitée en `cqw`/`cqh`, donc toujours
+  entière : ne jamais passer à `cover`. Une seule balise `<video>` (`diapoVid`)
+  passe de tirage en tirage, car iOS accorde le son à la balise et non à la page ;
+  en partant elle laisse sa dernière image dans un `<canvas>`.
   Défilement 3/5/8/12 s avec jauge d'avancement — la jauge n'est pas décorative,
   c'est ce qui distingue une pause d'une photo qui met du temps à charger ; une
   **vidéo se regarde en entier** et c'est sa fin qui enchaîne, pas le minuteur.
   Flèches, espace, Échap ; la suivante est préchargée pendant qu'on regarde
   celle-ci.
   **Les commandes ne bougent jamais d'une photo à l'autre** : le bandeau du bas
-  a une hauteur fixe (58 px), légende et date tiennent sur une ligne avec
-  ellipse, le compteur a une largeur fixe en chiffres tabulaires, et les
-  colonnes de la grille sont `minmax(0,1fr)` — avec un simple `1fr`, une
-  légende longue élargissait la colonne et poussait les flèches hors de
-  l'écran sur mobile (‹ › sautaient de 260 à 727 px d'une photo à l'autre).
-  Mesuré après correction : position du bouton › identique sur 25 photos, en
+  a une hauteur fixe (58 px) et le compteur une largeur fixe en chiffres
+  tabulaires ; la légende est sur le tirage, jamais dans le bandeau.
   mobile comme en desktop. On peut donc avancer vite au doigt.
   **Bouton télécharger dans le bandeau** (`#diapo-dl`), visible aussi sur
   mobile : même chemin que la visionneuse (`telechargerUn()`), donc l'ORIGINAL
@@ -809,6 +797,19 @@ Key JS structures (all near the top of the script):
   Firebase access is read-only from this site, uses the public config for
   project `africatrip-eea1a`, fails quietly offline, and requires HTTPS/the app
   because `file://` blocks the dynamic module import.
+
+### `globe.js`
+`globeSur(map)` turns a Leaflet map created with `GLOBE_OPTIONS` into a globe
+(main map and slideshow). Zoom keeps Leaflet's scale, so every threshold and
+`flyTo` in the template still holds. Rules:
+- `project`/`unproject` stay Mercator (clusters, `flyTo`, `fitBounds` rely on
+  them); `latLngToLayerPoint` and its inverse are the sphere. `mapPane` never moves.
+- `L.Polyline`, `L.Marker`, `L.CircleMarker`, `L.Circle` are patched to hide what is
+  behind the Earth (`.globe-derriere`); lines are cut at the horizon.
+- Drag, wheel and pinch are its own; Leaflet's handlers are off.
+  `map.dragging.moved()` still tells Leaflet to ignore the click ending a drag.
+- Opened from `file://`, textures come from https://voyages.galpascual.ch/ (CORS).
+- Rendering engine shared in spirit with `Carnets/site/terre.js` (not in this repo).
 
 ### `build.py`
 Reads `template.html` + `data.json` + `photos.json` + `gallery.json`,
@@ -1326,7 +1327,7 @@ To remove a photo permanently, delete it from the Drive folder AND from
 `gallery.json` + `photos/uploads/` (a sync re-adds any Drive file whose id
 is missing from `gallery.json`).
 
-### Basemap warm preset (2026-11-05)
+### Basemap warm preset (2026-11-05, retired 2026-12-26 with the flat map)
 
 The site uses the approved warm preset on `.leaflet-tile-pane`: brightness
 0.92, contrast 1, saturation 1.05, sepia 0.32, hue -12deg (in that order).

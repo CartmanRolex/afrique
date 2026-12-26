@@ -139,7 +139,7 @@ version.json                       (build id, for the auto-refresh below)
 - **The gallery belongs to the trip, not to the subject.** Photos are filtered
   by the timeline only — switching trace never makes a photo disappear.
 - **The slideshow tells the trip to someone who did not make it** (`Mode
-  diaporama` in the panel). Full-screen photo + its own map, its own T0/T1 date
+  diaporama` in the panel). Full-screen satellite globe with the photos stacked on it as white-bordered prints carrying author, date and the crew's caption; its own T0/T1 date
   range and per-author checkboxes — deliberately **independent of the
   timeline**, because the carnet closes at `carnet_fin` while media keep coming
   and one often wants two specific days from the middle of the trip. Its map
@@ -159,11 +159,12 @@ version.json                       (build id, for the auto-refresh below)
 - The site is **fully self-contained**: all images are embedded as data URIs
   so `voyage-afrique.html` opens from disk; only map tiles/fonts/Leaflet come
   from CDNs.
-- **Map tiles come from Esri World Dark Gray, without an application API
-  key.** CARTO's formerly keyless endpoint now stamps `API KEY REQUIRED` over
-  its tiles. The site and crew app load Esri's base and reference layers, with
-  `maxNativeZoom:16` and Leaflet upscaling through zoom 19. A CSS filter applies
-  only to `.leaflet-tile-pane`; tracks, media markers and stickers stay intact.
+- **The map is a satellite globe drawn under Leaflet** (`src/globe.js`,
+  2026-12-26). Leaflet still owns every layer (tracks, faces, photo piles, danger
+  zones, camera flights); only the functions turning a position into pixels are
+  replaced by a sphere. Images: `photos/globe/` (NASA day/night/clouds) seen from
+  afar, Esri World Imagery tiles draped on the sphere up close, no API key, Esri
+  credit mandatory on screen. The crew app keeps its own flat Esri dark map.
 - **A published page notices when a newer one exists.** GitHub Pages serves
   `index.html` with `cache-control: max-age=600` and gives no way to change
   headers, so a browser keeps the page for ten minutes without asking. Each

@@ -99,8 +99,11 @@ header{grid-area:head;display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
 .track-choice-avatar{width:24px;height:24px;font-size:10px;box-shadow:0 0 0 1.5px var(--subject-color,var(--c1))}
 .track-choice-name{min-width:0;font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Prereglage Chaud valide dans l’aperçu local ; uniquement les tuiles. */
-.leaflet-tile-pane{filter:brightness(.92) contrast(1) saturate(1.05) sepia(.32) hue-rotate(-12deg)}
-.leaflet-container{background:#14110E;font-family:var(--mono)}
+.leaflet-container{background:#000;font-family:var(--mono)}
+/* le globe (src/globe.js) : trois toiles sous les calques de Leaflet */
+.globe-fond,.globe-fond canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.globe{cursor:grab}.globe-tire,.globe-tire *{cursor:grabbing!important}
+.globe-derriere{display:none!important}
 .leaflet-control-attribution{background:rgba(20,17,14,.7)!important;color:#80735C!important}
 .leaflet-control-attribution a{color:#B6A98F!important}
 .leaflet-bar a{background:#1E1813;color:var(--sand);border-color:var(--line)}
@@ -219,35 +222,34 @@ body.danger-far .danger-label{display:none}
   background:var(--sand);color:var(--bg);cursor:pointer}
 .dr-go:disabled{background:var(--absent);color:var(--muted);cursor:default}
 
-/* Le lecteur. Grille photo | carte sur desktop, empilée sur mobile. */
-.diapo{position:fixed;inset:0;z-index:2200;background:#0C0A08;display:none;
-  grid-template-columns:minmax(0,1fr) minmax(260px,32%);grid-template-rows:minmax(0,1fr) auto}
-.diapo.open{display:grid}
-.diapo-scene{position:relative;overflow:hidden;min-height:0;min-width:0}
-/* LA PHOTO EST POSEE EN ABSOLU, PAS CENTREE DANS UNE GRILLE. `max-height:100%`
-   sur un enfant de grille ne s'applique pas ici — le pourcentage se resout
-   contre une zone dont la hauteur depend justement du contenu — et une photo
-   VERTICALE etait donc mise a la largeur du cadre puis coupee net : 979x1741
-   dans une scene de 979x843, plus de la moitie hors de l'ecran. En paysage on
-   ne voyait rien, d'ou une correction qui a attendu qu'on montre de vraies
-   photos de telephone. Un cadre absolu a des dimensions definies, et
-   `object-fit:contain` fait alors ce qu'on lui demande : l'image entiere, au
-   plus grand, jamais rognee. */
-.diapo-scene img,.diapo-scene video{position:absolute;inset:8px;width:calc(100% - 16px);
-  height:calc(100% - 16px);object-fit:contain;border-radius:4px}
-.diapo-scene video{background:#000}
-.diapo-carte{position:relative;border-left:1px solid var(--line);min-height:0}
+/* Le lecteur : le globe occupe tout l'écran, les photos s'empilent dessus comme
+   des tirages papier (à gauche, ou en haut sur téléphone). */
+.diapo{position:fixed;inset:0;z-index:2200;background:#000;display:none}
+.diapo.open{display:block}
+.diapo-carte{position:absolute;inset:0 0 58px;isolation:isolate}
 #diapo-map{position:absolute;inset:0}
+/* `container-type:size` donne à la photo des limites sûres (cqw/cqh) : elle est
+   toujours entière, jamais rognée, y compris les verticales de téléphone. */
+.diapo-scene{position:absolute;left:0;top:0;bottom:58px;width:50%;z-index:2;cursor:pointer;
+  container-type:size;display:grid;grid-template:100%/100%;place-items:center;touch-action:none}
+.diapo-scene figure{grid-area:1/1;margin:0;background:#F7F4EC;padding:12px 12px 0;
+  box-shadow:0 2px 4px rgba(0,0,0,.4),0 18px 40px rgba(0,0,0,.5);
+  transform:rotate(var(--r)) translateY(-18px) scale(1.05);transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.diapo-scene figure.vu{transform:rotate(var(--r))}
+.diapo-scene img,.diapo-scene video,.diapo-scene canvas{display:block;width:auto;height:auto;
+  max-width:calc(100cqw - 110px);max-height:calc(100cqh - 180px)}
+/* Le texte de l'équipage, sur le bord blanc du tirage. `contain` : c'est la
+   photo qui fixe la largeur, jamais une longue légende. */
+.diapo-scene figcaption{contain:inline-size;min-height:58px;box-sizing:border-box;padding:9px 2px 11px;
+  color:#2A231C;font:14px/1.4 var(--body,Inter,sans-serif)}
+.diapo-scene figcaption b{font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.02em}
+.diapo-scene figcaption span{color:#6B5F50;font-size:13px}
+.diapo-scene figcaption p{margin:2px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+@media (prefers-reduced-motion:reduce){.diapo-scene figure{transition:none}}
 /* Le bandeau du bas : la légende ET les commandes. Une seule bande, pour que
    l'œil n'ait qu'un endroit où revenir entre deux photos. */
-.diapo-bas{grid-column:1/-1;display:flex;align-items:center;gap:12px;
+.diapo-bas{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;gap:12px;
   height:58px;box-sizing:border-box;padding:0 14px;background:var(--panel);border-top:1px solid var(--line)}
-.diapo-cap{min-width:0;flex:1}
-.diapo-cap b{display:block;font-family:var(--display);font-size:15px;
-  letter-spacing:.04em;color:var(--sand);white-space:nowrap;overflow:hidden;
-  text-overflow:ellipsis}
-.diapo-cap span{display:block;font-family:var(--mono);font-size:11px;color:var(--sand-dim);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .diapo-cmd{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .diapo-cmd button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);
   background:var(--panel2);color:var(--sand);font-size:15px;cursor:pointer;
@@ -258,27 +260,31 @@ body.danger-far .danger-label{display:none}
   border-radius:9px;border:1px solid var(--line);background:var(--panel2);
   color:var(--sand-dim);cursor:pointer}
 .diapo-n{font-family:var(--mono);font-size:11px;color:var(--muted);
-  width:68px;flex:0 0 68px;text-align:right;font-variant-numeric:tabular-nums}
+  width:68px;flex:0 0 68px;margin-right:auto;font-variant-numeric:tabular-nums}
 .diapo-cmd a.diapo-dl{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);
   background:var(--panel2);color:var(--sand);display:grid;place-items:center;text-decoration:none}
 .diapo-cmd a.diapo-dl svg{width:16px;height:16px}
 /* La barre d'avancement du minuteur : elle dit qu'il reste du temps sur cette
    photo, et s'arrête net en pause. C'est ce qui évite de se demander si le
    diaporama tourne encore. */
-.diapo-jauge{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--line);z-index:2}
-.diapo-jauge i{display:block;height:100%;width:0;background:var(--sand-dim)}
+.diapo-jauge{position:absolute;left:0;right:0;top:-1px;height:2px;background:var(--line)}
+.diapo-jauge i{display:block;height:100%;width:0;background:var(--c1,#E8924A)}
 /* Une position posée à la main ou déduite n'est PAS une mesure : elle le dit,
    ici comme partout ailleurs sur le site. */
-.diapo-lieu{position:absolute;left:10px;top:10px;z-index:500;font-family:var(--mono);
+.diapo-lieu{position:absolute;right:12px;top:12px;z-index:1000;font-family:var(--mono);
   font-size:10.5px;letter-spacing:.04em;padding:5px 9px;border-radius:8px;
   background:rgba(20,17,14,.86);border:1px solid var(--line);color:var(--sand-dim);
   max-width:calc(100% - 20px)}
-.diapo-pt{border-radius:50%;border:2px solid var(--sand);background:rgba(239,231,214,.25)}
+.diapo-pt{display:block;box-sizing:border-box;width:46px;height:46px;border-radius:50%;border:3px solid #F7F4EC;
+  background:var(--c1,#E8924A) center/cover;box-shadow:0 3px 10px rgba(0,0,0,.6)}
 .diapo-pt.estimee{border-style:dashed}
 @media (max-width:880px){
-  .diapo{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 30vh auto}
-  .diapo-carte{border-left:0;border-top:1px solid var(--line)}
-  .diapo-cap b{font-size:13px}
+  .diapo-scene{width:100%;bottom:auto;height:calc((100% - 58px)*.62)}
+  .diapo-scene figure{padding:8px 8px 0}
+  .diapo-scene img,.diapo-scene video,.diapo-scene canvas{max-width:calc(100cqw - 56px);max-height:calc(100cqh - 124px)}
+  .diapo-scene figcaption{font-size:13px;min-height:48px;padding:7px 2px 9px}
+  .diapo-scene figcaption p{-webkit-line-clamp:2}
+  .diapo-lieu{top:auto;bottom:26px;right:auto;left:10px}
   .diapo-cmd select{display:none}
   .diapo-bas{gap:8px;padding:0 10px}
   .diapo-n{width:56px;flex-basis:56px}
@@ -775,17 +781,13 @@ span.fiche-face{display:block;overflow:hidden}
 </div>
 
 <div class="diapo" id="diapo" role="dialog" aria-modal="true" aria-label="Diaporama">
-  <div class="diapo-scene">
-    <img id="diapo-img" src="" alt="">
-    <video id="diapo-vid" playsinline preload="none" style="display:none"></video>
-    <div class="diapo-jauge"><i id="diapo-jauge"></i></div>
-  </div>
+  <div class="diapo-scene" id="diapo-scene" aria-live="polite"></div>
   <div class="diapo-carte">
     <div id="diapo-map"></div>
     <div class="diapo-lieu" id="diapo-lieu" hidden></div>
   </div>
   <div class="diapo-bas">
-    <div class="diapo-cap"><b id="diapo-qui"></b><span id="diapo-quand"></span></div>
+    <div class="diapo-jauge"><i id="diapo-jauge"></i></div>
     <span class="diapo-n" id="diapo-n"></span>
     <div class="diapo-cmd">
       <button type="button" id="diapo-prev" aria-label="Photo précédente">‹</button>
@@ -1116,19 +1118,9 @@ function posAt(r){
 /* ---- map ---- */
 // Pas de boutons +/- : le zoom se fait a la molette, au pincement et au double
 // clic, et sur mobile la place gagnee revient au selecteur de trace.
-const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:3}).setView([30,-8],4);
-// Fond de carte : CARTO a mis ses tuiles derriere une cle d'API et tamponne
-// desormais « API KEY REQUIRED » en travers de chaque tuile — visible sur tout
-// le site. Esri sert les siennes sans cle, en deux couches (le fond, puis les
-// libelles), et jusqu'au zoom 16 : `maxNativeZoom` laisse Leaflet agrandir
-// au-dela plutot que d'interdire le zoom.
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{
-  maxNativeZoom:16,maxZoom:19,
-  attribution:'&copy; Esri &mdash; &copy; OpenStreetMap'
-}).addTo(map);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{
-  maxNativeZoom:16,maxZoom:19,attribution:''
-}).addTo(map);
+__GLOBE__
+const map=globeSur(L.map('map',{zoomControl:false,attributionControl:true,...GLOBE_OPTIONS}).setView([30,-8],4));
+// Fond de carte : une Terre satellite en 3D (src/globe.js), sans cle d'API.
 map.createPane('actualTrackPane');
 map.getPane('actualTrackPane').style.zIndex=430;
 map.getPane('actualTrackPane').style.pointerEvents='none';
@@ -3595,7 +3587,10 @@ if(panelHandle&&window.PointerEvent){
    qu'on n'a pas mesurée. La trace réelle, elle, est le travail de la carte
    principale, qui a `routes.json` pour ne pas mentir. ---- */
 const DIAPO={sel:new Set(),t0:'',t1:'',list:[],i:0,play:true,vitesse:5000,
-  timer:null,t_debut:0,restant:0,raf:0,map:null,pts:null,ici:null,zoom:8,vol:false};
+  timer:null,t_debut:0,restant:0,raf:0,map:null,pts:null,ici:null,zoom:null};
+// Une seule balise vidéo, déplacée de tirage en tirage : sur iPhone, le droit de
+// jouer le son est accordé à la balise que la personne a lancée, pas à la page.
+const diapoVid=Object.assign(document.createElement('video'),{playsInline:true,preload:'auto'});
 const diapoEl=document.getElementById('diapo');
 const drEl=document.getElementById('diapo-reglages');
 
@@ -3699,34 +3694,34 @@ document.getElementById('dr-go').onclick=()=>{ diapoFermerReglages(); diapoLance
    l'utilisateur le cadrage qu'il avait choisi avant d'ouvrir le diaporama. ---- */
 function diapoCarte(){
   if(DIAPO.map)return DIAPO.map;
-  const m=L.map('diapo-map',{zoomControl:false,attributionControl:false,minZoom:2})
-    .setView([20,-14],4);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-    {maxNativeZoom:16,maxZoom:19}).addTo(m);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-    {maxNativeZoom:16,maxZoom:19}).addTo(m);
+  const m=globeSur(L.map('diapo-map',{zoomControl:false,attributionControl:true,...GLOBE_OPTIONS})
+    .setView([20,-14],4));
   DIAPO.pts=L.layerGroup().addTo(m);
-  // Le zoom appartient a celui qui regarde. Forcer une valeur a chaque photo
-  // (`max(zoom,8)`) se battait avec lui : quelqu'un qui dezoome pour situer un
-  // village dans le pays le voyait se recadrer de force a la photo suivante.
-  // On retient donc le dernier zoom CHOISI et on s'y tient.
-  m.on('zoomend',()=>{ if(!DIAPO.vol)DIAPO.zoom=m.getZoom(); });
+  // Le zoom appartient à celui qui regarde : on retient celui qu'il choisit
+  // (molette, pincement) et on s'y tient de photo en photo. Les déplacements du
+  // diaporama ne déclenchent pas `zoomend` (voir `glisser` dans globe.js).
+  m.on('zoomend',()=>{ if(!DIAPO.cadrage)DIAPO.zoom=m.getZoom(); });
   DIAPO.map=m;
   return m;
 }
+// Le globe se met à côté de la photo, ou dessous sur téléphone.
+function diapoCadrer(){
+  if(!DIAPO.map||!diapoEl.classList.contains('open'))return;
+  DIAPO.map.invalidateSize();
+  if(matchMedia('(max-width:880px)').matches)DIAPO.map.globe.cadrer(.5,.81,1,.38);
+  else DIAPO.map.globe.cadrer(.75,.5,.5,1);
+}
+window.addEventListener('resize',diapoCadrer);
 // Les autres photos de la sélection en points sourds : elles donnent la forme
 // du voyage autour de celle qu'on regarde, sans qu'aucun trait ne prétende
 // dire par où on est passé entre les deux.
 function diapoSemer(){
-  const m=diapoCarte(); DIAPO.pts.clearLayers();
-  const coords=[];
+  diapoCarte(); DIAPO.pts.clearLayers();
   for(const g of DIAPO.list){
     if(!validCoords(g.lat,g.lng))continue;
-    coords.push([g.lat,g.lng]);
-    L.circleMarker([g.lat,g.lng],{radius:2.5,weight:0,fillColor:'#B6A98F',
-      fillOpacity:.45,interactive:false}).addTo(DIAPO.pts);
+    L.circleMarker([g.lat,g.lng],{radius:3,weight:0,fillColor:'#FFE3BF',
+      fillOpacity:.75,interactive:false}).addTo(DIAPO.pts);
   }
-  if(coords.length)m.fitBounds(L.latLngBounds(coords).pad(.25),{animate:false});
 }
 
 /* ---- le lecteur ---- */
@@ -3734,18 +3729,19 @@ function diapoLancer(){
   if(!diapoFiltrer().length)return;
   DIAPO.i=0; DIAPO.play=true;
   diapoEl.classList.add('open');
-  diapoCarte(); diapoSemer();
-  // Leaflet a été construit dans un conteneur caché : il ne connaît pas encore
-  // sa taille. Sans ce recalcul la carte s'affiche en un quart de tuile grise.
-  setTimeout(()=>{ DIAPO.map.invalidateSize(); diapoSemer(); diapoPlacer(); },60);
+  const m=diapoCarte(); diapoCadrer(); diapoSemer();
+  if(DIAPO.ici){ m.removeLayer(DIAPO.ici); DIAPO.ici=null; }
+  if(DIAPO.zoom==null)DIAPO.zoom=m.globe.zoomPour(4.5);
+  const p=DIAPO.list.find(g=>validCoords(g.lat,g.lng));
+  DIAPO.cadrage=true; if(p)m.setView([p.lat,p.lng],DIAPO.zoom,{animate:false}); DIAPO.cadrage=false;
+  diapoLecture(true);
   diapoMontrer();
 }
 function diapoFermer(){
   diapoEl.classList.remove('open');
   diapoArreter();
-  const v=document.getElementById('diapo-vid');
-  try{v.pause();}catch(_){}
-  v.removeAttribute('src'); v.load();
+  diapoVider();
+  document.getElementById('diapo-scene').replaceChildren();
 }
 function diapoArreter(){
   clearTimeout(DIAPO.timer); DIAPO.timer=null;
@@ -3775,59 +3771,86 @@ function diapoPas(d){
 function diapoPlacer(){
   const g=DIAPO.list[DIAPO.i]; if(!g||!DIAPO.map)return;
   const lieu=document.getElementById('diapo-lieu');
-  if(DIAPO.ici){ DIAPO.map.removeLayer(DIAPO.ici); DIAPO.ici=null; }
+  lieu.hidden=false;
   if(!validCoords(g.lat,g.lng)){
-    lieu.hidden=false; lieu.textContent='Cette photo n’a pas de position.';
+    if(DIAPO.ici){ DIAPO.map.removeLayer(DIAPO.ici); DIAPO.ici=null; }
+    lieu.textContent='Cette photo n’a pas de position.';
     return;
   }
   // Une position posée à la main ou déduite de la journée n'est pas une mesure.
   // Le site le dit partout ailleurs ; il n'y a aucune raison qu'un diaporama,
   // qu'on montre justement à quelqu'un qui croira ce qu'il voit, soit
   // l'endroit où l'on cesse de le dire.
-  const mesuree=!!g.gps||g.locationSource==='media-gps';
-  DIAPO.ici=L.marker([g.lat,g.lng],{icon:L.divIcon({className:'',
-    html:`<i class="diapo-pt${mesuree?'':' estimee'}" style="display:block;width:16px;height:16px"></i>`,
-    iconSize:[16,16],iconAnchor:[8,8]})}).addTo(DIAPO.map);
-  lieu.hidden=false;
+  const mesuree=!!g.gps||g.locationSource==='media-gps',tete=PHOTOS.faces[dlAuteur(g)];
+  const icon=L.divIcon({className:'',iconSize:[46,46],iconAnchor:[23,23],
+    html:`<i class="diapo-pt${mesuree?'':' estimee'}"${tete?` style="background-image:url(${tete})"`:''}></i>`});
+  const but=L.latLng(g.lat,g.lng),neuf=!DIAPO.ici;
+  if(neuf)DIAPO.ici=L.marker(but,{icon,interactive:false}).addTo(DIAPO.map); else DIAPO.ici.setIcon(icon);
   lieu.textContent=mesuree?'Position GPS de la photo':'Position approximative';
-  DIAPO.vol=true;
-  DIAPO.map.flyTo([g.lat,g.lng],DIAPO.zoom,{duration:.8});
-  DIAPO.map.once('moveend',()=>{ DIAPO.vol=false; });
+  // Le visage de l'auteur glisse d'une photo à l'autre. Il ne laisse aucun trait
+  // derrière lui : on ne sait pas par où il est passé.
+  const m=DIAPO.ici,calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  DIAPO.map.globe.glisser(m.getLatLng(),but,DIAPO.zoom,neuf||calme?0:Math.min(1800,DIAPO.vitesse*.6),ll=>m.setLatLng(ll));
+}
+// Un tirage déjà posé garde la dernière image de sa vidéo : la balise, elle,
+// repart servir au tirage suivant.
+function diapoVider(){
+  const v=diapoVid,f=v.parentNode;
+  if(f){
+    const c=document.createElement('canvas');
+    c.width=v.videoWidth||320; c.height=v.videoHeight||240;
+    try{c.getContext('2d').drawImage(v,0,0);}catch(_){}
+    v.replaceWith(c);
+  }
+  v.onended=v.onerror=v.onloadedmetadata=null;
+  try{v.pause();}catch(_){}
+  if(v.hasAttribute('src')){ v.removeAttribute('src'); v.load(); }
 }
 function diapoMontrer(){
   const g=DIAPO.list[DIAPO.i]; if(!g)return;
-  const img=document.getElementById('diapo-img');
-  const vid=document.getElementById('diapo-vid');
-  const jauge=document.getElementById('diapo-jauge');
-  jauge.style.width='0%';
-  diapoArreter();
+  const tour=DIAPO.tour=(DIAPO.tour||0)+1,scene=document.getElementById('diapo-scene');
+  document.getElementById('diapo-jauge').style.width='0%';
+  diapoArreter(); diapoVider(); DIAPO.pose=false;
   const quand=diapoJour(g);
-  document.getElementById('diapo-qui').textContent=dlAuteur(g);
-  document.getElementById('diapo-quand').textContent=
-    (quand?new Date(quand+'T12:00:00').toLocaleDateString('fr-FR',
-      {weekday:'long',day:'numeric',month:'long'}):'date inconnue')
-    +(g.caption?' · '+g.caption:'');
   document.getElementById('diapo-n').textContent=`${DIAPO.i+1}/${DIAPO.list.length}`;
   // Same original-quality download as the viewer's button.
   const dl=document.getElementById('diapo-dl'),href=mediaDownload(g);
   dl._media=g;
   if(href){ dl.href=href; dl.setAttribute('download',nomFichierComplet(g)); dl.hidden=false; }
   else{ dl.removeAttribute('href'); dl.hidden=true; }
+
+  const f=document.createElement('figure'),leg=document.createElement('figcaption');
+  f.style.setProperty('--r',((DIAPO.i*37)%7-3)*.9+'deg');
+  const qui=document.createElement('b'),jour=document.createElement('span');
+  qui.textContent=dlAuteur(g);
+  jour.textContent=' '+(quand?new Date(quand+'T12:00:00').toLocaleDateString('fr-FR',
+    {weekday:'long',day:'numeric',month:'long'}):'date inconnue');
+  leg.append(qui,jour);
+  if(g.caption){ const p=document.createElement('p'); p.textContent=g.caption; leg.append(p); }
+  // Le tirage n'arrive que chargé : l'ancien reste sous les yeux en attendant.
+  const poser=media=>{
+    if(tour!==DIAPO.tour||!diapoEl.classList.contains('open')||f.isConnected)return;
+    f.append(media,leg); scene.append(f);
+    f.getBoundingClientRect(); f.classList.add('vu');
+    [...scene.children].slice(0,-4).forEach(v=>v.remove());   // les derniers restent dessous
+    DIAPO.pose=true;
+    if(media!==diapoVid)diapoMinuteur(DIAPO.vitesse);
+  };
   if(g.video){
-    img.style.display='none'; vid.style.display='';
-    vid.src=mediaDisplay(g.file,true);
+    const vid=diapoVid;
+    vid.onloadedmetadata=()=>{ poser(vid); if(DIAPO.play)vid.play().catch(()=>{}); };
     // Une vidéo se regarde en entier : le minuteur lui laisse la main et c'est
     // sa fin qui enchaîne. Couper un clip à cinq secondes n'aurait aucun sens.
     vid.onended=()=>{ if(DIAPO.play)diapoPas(1); };
+    vid.onerror=()=>poser(document.createElement('canvas'));   // illisible : le texte reste, puis on passe
+    vid.src=mediaDisplay(g.file,true);
     vid.muted=false;
-    const p=vid.play(); if(p&&p.catch)p.catch(()=>{ vid.muted=true; vid.play().catch(()=>{}); });
+    if(DIAPO.play)vid.play().catch(e=>{ if(e.name==='NotAllowedError'){ vid.muted=true; vid.play().catch(()=>{}); } });
   }else{
-    vid.style.display='none'; try{vid.pause();}catch(_){}
-    vid.removeAttribute('src'); vid.onended=null;
-    img.style.display='';
-    img.src=mediaDisplay(g.file,false);
+    const img=new Image();
     img.alt=`Photo de ${dlAuteur(g)}${quand?' le '+quand:''}`;
-    diapoMinuteur(DIAPO.vitesse);
+    img.onload=img.onerror=()=>poser(img);
+    img.src=mediaDisplay(g.file,false);
   }
   diapoPlacer();
   // La suivante arrive pendant qu'on regarde celle-ci : la transition doit être
@@ -3841,9 +3864,13 @@ function diapoLecture(on){
   b.textContent=on?'⏸':'▶';
   b.setAttribute('aria-label',on?'Pause':'Lecture');
   const g=DIAPO.list[DIAPO.i];
-  const vid=document.getElementById('diapo-vid');
-  if(g&&g.video){ on?vid.play().catch(()=>{}):vid.pause(); }
-  else on?diapoMinuteur(DIAPO.vitesse):diapoArreter();
+  if(g&&g.video){ if(diapoVid.isConnected)on?diapoVid.play().catch(()=>{}):diapoVid.pause(); }
+  else on&&DIAPO.pose?diapoMinuteur(DIAPO.vitesse):diapoArreter();
+}
+{ // sur la photo : toucher = suivante, glisser = suivante ou précédente
+  const sc=document.getElementById('diapo-scene'); let x0=0;
+  sc.onpointerdown=e=>{ x0=e.clientX; sc.setPointerCapture(e.pointerId); };
+  sc.onpointerup=e=>diapoPas(e.clientX-x0>45?-1:1);
 }
 document.getElementById('diapo-prev').onclick=()=>diapoPas(-1);
 document.getElementById('diapo-next').onclick=()=>diapoPas(1);
@@ -3854,13 +3881,15 @@ document.getElementById('diapo-dl').onclick=e=>{ if(DIAPO.play)diapoLecture(fals
 document.getElementById('diapo-vitesse').onchange=e=>{
   DIAPO.vitesse=Number(e.target.value)||5000;
   const g=DIAPO.list[DIAPO.i];
-  if(DIAPO.play&&g&&!g.video)diapoMinuteur(DIAPO.vitesse);
+  if(DIAPO.play&&DIAPO.pose&&g&&!g.video)diapoMinuteur(DIAPO.vitesse);
 };
 window.addEventListener('keydown',e=>{
   if(!diapoEl.classList.contains('open'))return;
   if(e.key==='Escape')diapoFermer();
-  else if(e.key==='ArrowLeft')diapoPas(-1);
-  else if(e.key==='ArrowRight')diapoPas(1);
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();                                   // la liste des durées ne doit pas changer
+    if(!e.repeat||performance.now()-DIAPO.saut>180){ DIAPO.saut=performance.now(); diapoPas(e.key==='ArrowLeft'?-1:1); }
+  }
   else if(e.key===' '){ e.preventDefault(); diapoLecture(!DIAPO.play); }
 });
 const diapoOpen=document.getElementById('diapo-open');

@@ -43,3 +43,8 @@ car 1 "HUGODOUARD", grey Subaru Outback = car 2 "PAUL POT". All 10 travelers
 + the observer Giordano have a photo; `mugshots.jpeg` (3 AI prison
 mugshots, l→r Edouard/Younous/Giordano) replaced the old Edouard/Younous
 portraits.
+
+## `globe/`
+`terre.jpg`, `nuit.jpg`, `nuages.jpg`: textures of the map globe (`src/globe.js`),
+NASA Blue Marble / Black Marble (via three-globe) and clouds (turban/webgl-earth).
+Loaded at runtime by relative path, so they must stay published.

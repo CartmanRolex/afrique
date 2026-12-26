@@ -28,13 +28,17 @@ PHOTOS = os.path.join(HERE, "photos.json")
 GALLERY = os.path.join(HERE, "gallery.json")
 ROUTES = os.path.join(HERE, "routes.json")
 TRACKS = os.path.join(HERE, "tracks.json")
+GLOBE = os.path.join(HERE, "globe.js")
 TWEENS = os.path.join(HERE, "tweens.json")
 OUTS = [os.path.join(HERE, "..", "voyage-afrique.html"),
         os.path.join(HERE, "..", "index.html")]
 VERSION = os.path.join(HERE, "..", "version.json")
 
 def main():
-    template = open(TEMPLATE, encoding="utf-8").read()
+    # Le globe est injecte avant tout le reste : c'est du code, pas une donnee,
+    # et il compte ainsi dans l'identifiant de build.
+    template = (open(TEMPLATE, encoding="utf-8").read()
+                .replace("__GLOBE__", open(GLOBE, encoding="utf-8").read()))
     with open(DATA, encoding="utf-8") as f:
         data_obj = json.load(f)
     data = json.dumps(data_obj, ensure_ascii=False)
