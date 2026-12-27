@@ -432,12 +432,17 @@ a.lb-dl.busy,a.diapo-dl.busy{cursor:progress;animation:dl-busy 1s ease-in-out in
    it goes back into the panel below 880px) — compact 2-row grid: infos+play
    on the left, scrub over the ticks filling the rest */
 header .sec-tl{flex:1 1 300px;min-width:260px;align-self:center;margin:0 6px;
-  display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center}
+  display:grid;grid-template-columns:auto 1fr auto;column-gap:16px;align-items:center}
 header .sec-tl .tl-head{grid-row:1/3;margin-bottom:0;gap:12px}
 header .sec-tl .tl-date{font-size:15px}
 header .sec-tl .tl-loc{font-size:9px}
 header .sec-tl .play{width:30px;height:30px}
 header .sec-tl .scrub{margin:2px 0 3px}
+/* même bouton, même place que sur le site Suisse → Thaïlande */
+#diapo-open{grid-row:1/3;grid-column:3;height:30px;padding:0 13px;border-radius:15px;border:1px solid var(--c1);
+  background:none;color:var(--c1);font:600 12px var(--body,inherit);display:flex;align-items:center;gap:7px;white-space:nowrap;cursor:pointer}
+#diapo-open:hover{background:var(--c1);color:#1a120a}
+@media (max-width:1240px){#diapo-open{width:36px;padding:0;justify-content:center}#diapo-open span{display:none}}
 
 /* car dashboards */
 .car{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:14px;border-top:3px solid var(--cc)}
@@ -582,6 +587,7 @@ span.fiche-face{display:block;overflow:hidden}
   header .sec-tl .tl-loc{font-size:8.5px;white-space:nowrap}
   header .sec-tl .play{width:27px;height:27px}
   header .sec-tl .scrub{margin:0;grid-row:1/3;align-self:center}
+  #diapo-open{height:27px;width:34px}
   header .sec-tl .ticks{display:none} /* redondant avec les badges numérotés */
   .sec-cars{order:-1}
   .sec-obs{order:-1} /* juste après les voitures, avant les étapes */
@@ -678,6 +684,7 @@ span.fiche-face{display:block;overflow:hidden}
       </div>
       <input type="range" class="scrub" id="scrub" min="0" value="0" step="1">
       <div class="ticks" id="ticks"></div>
+      <button id="diapo-open" type="button" aria-label="Diaporama" title="Diaporama"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 3h13v10h-13zM2 11.5l3.500-3.500 3 3 2-2 3.500 3.500"/></svg><span>Diaporama</span></button>
     </section>
     <div class="head-stats">
       <div class="stat"><b id="s-day">—</b><span>jour prévu</span></div>
@@ -710,8 +717,6 @@ span.fiche-face{display:block;overflow:hidden}
       <section>
         <button class="dl-open" id="dl-open" type="button">📥 Télécharger les médias
           <small id="dl-open-n"></small></button>
-        <button class="dl-open" id="diapo-open" type="button" style="margin-top:8px">
-          🖼️ Mode diaporama <small id="diapo-open-n"></small></button>
       </section>
 
       <section>
@@ -914,7 +919,17 @@ function trackStartFor(name){
   const own = name != null ? TRACK_START.byPerson.get(name) : undefined;
   return own != null ? own : (TRACK_START.def != null ? TRACK_START.def : -Infinity);
 }
-function beforeOwnStart(p){ return p.at < trackStartFor(p.name); }
+// Fin de trace, symetrique : `track_end` pour qui rentre avant les autres, sinon
+// la fin du dernier jour du carnet. Un fix pris de retour en Suisse tirait un
+// trait a travers toute la carte ; le retour ne fait pas partie du voyage.
+const TRACK_END=(()=>{
+  const t=v=>{const x=Date.parse(v.length>10?`${v}:00`:`${v}T00:00:00`);return Number.isFinite(x)?x:Infinity;};
+  const cfg=CFG.trackEnd||{},fin=CFG.sansPlan?Date.parse(`${REC.at(-1).iso}T23:59:59`):Infinity;
+  return {def:cfg.default?t(cfg.default):fin,
+    byPerson:new Map(Object.entries(cfg.by_person||{}).map(([n,v])=>[n,t(v)]))};
+})();
+function trackEndFor(name){ return TRACK_END.byPerson.get(name) ?? TRACK_END.def; }
+function outsideOwnTrip(p){ return p.at < trackStartFor(p.name) || p.at >= trackEndFor(p.name); }
 // Instant de reference du jour affiche : la FIN de ce jour, sauf aujourd'hui ou
 // c'est l'heure qu'il est. Un jour passe ou futur se juge donc en entier, et le
 // jour courant s'arrete a maintenant — c'est ce qui evite d'annoncer quelqu'un
@@ -1643,7 +1658,7 @@ function allTrackPoints(){
   legacyTrackDocs.forEach(points=>out.push(...points));
   Object.values(latestPositions).forEach(p=>out.push(p));
   GALLERY.forEach(g=>{const p=mediaTrackPoint(g);if(p)out.push(p);});
-  cachedTrackPoints=uniquePoints(out.filter(p=>!beforeOwnStart(p)));cachedTrackRevision=trackRevision;
+  cachedTrackPoints=uniquePoints(out.filter(p=>!outsideOwnTrip(p)));cachedTrackRevision=trackRevision;
   personTrackCache.clear();vehicleTrackCache.clear();return cachedTrackPoints;
 }
 // Dans quelle voiture se trouve une personne a un instant donne. La grille de
@@ -1677,10 +1692,10 @@ function personTrack(name,vehicleTrack,ownFilter){
   // Le partage n'ouvre PAS de porte derobee sur la date de debut : un point
   // herite doit etre posterieur au debut de trace de celui qui l'herite, sinon
   // la trace de Paul commencerait le 30 juillet via les photos de Jehan.
-  const start=trackStartFor(name),shared=[];
+  const start=trackStartFor(name),end=trackEndFor(name),shared=[];
   Object.keys(VEHICLES).forEach(vid=>{
     vehicleTrack(vid).forEach(p=>{
-      if(p.at>=start&&aboardVehicleAt(name,p.at)===vid)shared.push(p);});
+      if(p.at>=start&&p.at<end&&aboardVehicleAt(name,p.at)===vid)shared.push(p);});
   });
   const buckets=new Set(shared.map(p=>Math.floor(p.at/60000)));
   const own=allTrackPoints().filter(p=>p.name===name&&ownFilter(p)&&
@@ -2874,9 +2889,6 @@ function dlMajEtat(msg){
   go.disabled=!DL.encours&&!n;
   const ouvre=document.getElementById('dl-open-n');
   if(ouvre)ouvre.textContent=tous.length?`${tous.length} fichiers`:'';
-  // Le diaporama compte les memes medias : son bouton se met a jour ici, sinon
-  // il resterait fige sur le total connu au chargement.
-  if(typeof diapoMajBouton==='function')diapoMajBouton();
 }
 function dlOuvrir(){
   // Tout coche par defaut : la demande est « tout telecharger », la selection
@@ -3523,19 +3535,12 @@ document.addEventListener('visibilitychange',()=>document.hidden?stopAgoRefresh(
 window.addEventListener('pageshow',startAgoRefresh);
 window.addEventListener('pagehide',stopAgoRefresh);
 startAgoRefresh();
-// Cadrage initial : sur l'itineraire tant qu'il existe, sinon sur ce qui a ete
-// reellement parcouru — c'est tout ce qui reste a montrer.
+// Cadrage initial sur l'itineraire tant qu'il existe ; sinon, voir tout en bas,
+// apres seedHistorique().
 if(latlngs.length) map.fitBounds(latlngs,{padding:[50,50]});
-else{
-  const reels=allTrackPoints().map(p=>[p.lat,p.lng]);
-  if(reels.length) map.fitBounds(reels,{padding:[50,50]});
-}
-// La frise s'ouvre sur aujourd'hui : le carnet sert d'abord à savoir où en est
-// le convoi maintenant. Avant le départ on reste au premier jour, après
-// l'arrivée au dernier.
-let initialIdx=0;
-for(let i=0;i<REC.length;i++){ if(REC[i].iso<=TODAY_ISO)initialIdx=i; else break; }
-setIndex(initialIdx);
+// La frise s'ouvre sur le premier jour : le voyage est fini, on le raconte
+// depuis le début (choix de Gal).
+setIndex(0);
 window.addEventListener('resize',()=>map.invalidateSize());
 
 // ---- poignée du panneau mobile ------------------------------------------
@@ -3894,13 +3899,13 @@ window.addEventListener('keydown',e=>{
 });
 const diapoOpen=document.getElementById('diapo-open');
 if(diapoOpen)diapoOpen.onclick=diapoOuvrirReglages;
-// Le bouton dit combien il y a à montrer, comme celui du téléchargement.
-function diapoMajBouton(){
-  const n=document.getElementById('diapo-open-n');
-  if(n){ const t=diapoMedias().length; n.textContent=t?`${t} photos et vidéos`:''; }
-}
 seedHistorique();
-diapoMajBouton();
+// Ouverture : tout le voyage dans le cadre, depart compris, meme sur telephone.
+// Ici seulement, car les traces n'existent qu'une fois l'historique lu.
+if(!latlngs.length){
+  const pts=allTrackPoints().map(p=>[p.lat,p.lng]),i=mapFocusInsets();
+  if(pts.length)map.fitBounds(pts,{animate:false,maxZoom:4,paddingTopLeft:[24,i.top],paddingBottomRight:[24,24]});
+}
 </script>
 </body>
 </html>

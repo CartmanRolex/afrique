@@ -77,7 +77,7 @@ def read_site_overrides():
     except FileNotFoundError:
         return {"trip_year": DEFAULT_TRIP_YEAR, "textes": {},
                 "removed_travelers": set(), "phones": {}, "terminus": None,
-                "track_start": None, "roles": {}, "vehicle_from": {},
+                "track_start": None, "track_end": None, "roles": {}, "vehicle_from": {},
                 "excluded_points": [], "traversees": [],
                 "plan_abandonne": None, "carnet_fin": None}
     if not isinstance(raw, dict):
@@ -144,6 +144,8 @@ def read_site_overrides():
             "phones": {k.strip(): v.strip() for k, v in phones.items() if k.strip()},
             "terminus": read_terminus(raw.get("terminus")),
             "track_start": read_track_start(raw.get("track_start")),
+            # Meme forme : l'instant ou quelqu'un QUITTE le voyage (avion du retour).
+            "track_end": read_track_start(raw.get("track_end"), "track_end"),
             "roles": {k.strip(): v.strip() for k, v in roles.items() if k.strip()},
             "vehicle_from": vehicles,
             "traversees": traversees,
@@ -216,7 +218,7 @@ def read_vehicle_from(raw):
     return out
 
 
-def read_track_start(raw):
+def read_track_start(raw, cle="track_start"):
     """Validate `track_start`: the instant a person joins the trip.
 
     Media and GPS older than that instant are ignored by the site — they are
@@ -232,19 +234,19 @@ def read_track_start(raw):
     if raw is None:
         return None
     if not isinstance(raw, dict):
-        raise ValueError("site-overrides.json track_start must be a JSON object")
+        raise ValueError("site-overrides.json " + cle + " must be a JSON object")
 
     def day(value, label):
         if not isinstance(value, str) or not re.fullmatch(
                 r"\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?", value.strip()):
-            raise ValueError(f"site-overrides.json track_start.{label} must be "
+            raise ValueError(f"site-overrides.json {cle}.{label} must be "
                              f"YYYY-MM-DD or YYYY-MM-DDTHH:MM")
         return value.strip()
 
     default = day(raw.get("default"), "default") if raw.get("default") is not None else None
     by_person = raw.get("by_person", {})
     if not isinstance(by_person, dict):
-        raise ValueError("site-overrides.json track_start.by_person must be an object")
+        raise ValueError(f"site-overrides.json {cle}.by_person must be an object")
     return {"default": default,
             "by_person": {k.strip(): day(v, f"by_person.{k}") for k, v in by_person.items() if k.strip()}}
 
@@ -570,6 +572,8 @@ def main():
               f"itineraire efface, carnet arrete au {fin}")
     if overrides["track_start"]:
         config["trackStart"] = overrides["track_start"]
+    if overrides["track_end"]:
+        config["trackEnd"] = overrides["track_end"]
 
     data = {"records": records, "route": config.get("route", route), "car1": CAR1, "car2": CAR2,
             "cars": CARS, "config": config}

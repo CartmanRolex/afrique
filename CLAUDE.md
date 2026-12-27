@@ -138,13 +138,16 @@ version.json                       (build id, for the auto-refresh below)
   their whole planned trace. Tapping their head on the map flies to them.
 - **The gallery belongs to the trip, not to the subject.** All photos stay
   on the map all the time: neither the trace nor the timeline hides any.
-- **The slideshow tells the trip to someone who did not make it** (`Mode
-  diaporama` in the panel). Full-screen satellite globe with the photos stacked on it as white-bordered prints carrying author, date and the crew's caption; its own T0/T1 date
+- **The slideshow tells the trip to someone who did not make it** (`Diaporama`
+  button in the header, right of the timeline). Full-screen satellite globe with the photos stacked on it as white-bordered prints carrying author, date and the crew's caption; its own T0/T1 date
   range and per-author checkboxes — deliberately **independent of the
   timeline**, because the carnet closes at `carnet_fin` while media keep coming
   and one often wants two specific days from the middle of the trip. Its map
   plots one dot per photo and **joins none of them**: a line between two photos
   would invent a road nobody measured. See `src/CLAUDE.md`.
+- **The page opens on day one**, since the trip is over and is told from the start.
+- **A track stops when its owner leaves the trip** (`track_end` in
+  `site-overrides.json`, else `carnet_fin`): the flight home is never drawn.
 - **The timeline is a time machine, and a planned position always says so.**
   Scrubbing the frise restricts tracks and faces (not photos) to what was known by
   the end of the selected day. For a future day — or a day with no reality at

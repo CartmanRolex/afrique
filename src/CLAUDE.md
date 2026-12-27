@@ -384,7 +384,7 @@ Key JS structures (all near the top of the script):
   constant, only the per-person `track_start`. Only
   media with embedded GPS (`gps`/`media-gps`) qualify; manual pins and
   planned+jittered Drive positions do not. **Each person's points count only
-  from their own `track_start`** (`trackStartFor()`, `beforeOwnStart()`, fed by
+  from their own `track_start`** (`trackStartFor()`, `outsideOwnTrip()`, fed by
   `site-overrides.json`): everything older is a pre-trip leftover. That is the
   only date gate — there is no global departure constant. A point with no captured vehicle
   falls back to `rosterVehicleId(name)` — the roster car — because the app
@@ -564,7 +564,7 @@ Key JS structures (all near the top of the script):
   not close it.
 - **DIAPORAMA — le site raconte, au lieu de se laisser explorer** (`.diapo`,
   `.diapo-reglages`, `DIAPO`, `diapoLancer()`, `diapoMontrer()`,
-  entrée `#diapo-open` dans le panneau). Tout le reste de la page suppose
+  entrée `#diapo-open` dans l'en-tête, à droite de la frise, comme sur le site Suisse → Thaïlande). Tout le reste de la page suppose
   quelqu'un qui EXPLORE : il choisit une trace, scrube la frise, ouvre une
   fiche. Montrer le voyage à une grand-mère est le problème inverse — elle ne
   pilote rien, on lui passe les photos. D'où un plein écran photo + carte : la
@@ -846,6 +846,10 @@ place that decides how someone is named — nothing is ever inferred from a firs
 name or a photo. `vehicle_from` `{name: [{at, vehicle}]}` moves someone from one car to the
 other mid-trip; `excluded_points` is the list of point ids the crew disowns.
 Both are documented in detail under `template.html` above.
+`track_end` (same shape) sets when someone LEAVES the trip: their later points
+are ignored everywhere, so a phone that logs a position back home never draws a
+line across the map. Without a value, the track ends with the last day of the
+carnet (`carnet_fin`). Current value: Jehan, 2026-08-29 (flight home from Dakar).
 `track_start` `{default, by_person}` sets, per person, the instant they join
 the trip: their GPS points and photos build their route from it, and they are
 not shown aboard a car before it either. Values are `YYYY-MM-DD`, or
