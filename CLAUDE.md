@@ -12,7 +12,7 @@ danger zones) — keep that tone when adding features.
 ## Golden rules
 
 1. **Always commit AND push to `main` after every change.** The site is
-   served by GitHub Pages from `main` (https://github.com/CartmanRolex/AfricaTrip);
+   served by GitHub Pages from `main` (https://github.com/CartmanRolex/afrique);
    a change is not "done" until pushed. Never ask for permission first.
 2. **Update the `CLAUDE.md` of every folder you touch, in the same commit,
    whenever you add or modify a feature.** These files must let any agent

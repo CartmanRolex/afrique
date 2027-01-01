@@ -8,7 +8,7 @@ const GLOBE_OPTIONS={zoomAnimation:false,markerZoomAnimation:false,dragging:fals
   scrollWheelZoom:false,touchZoom:false,boxZoom:false,zoomSnap:0,minZoom:1,maxZoom:18};
 const globeSur=(()=>{
 // Ouverte depuis le disque, la page n'a pas le droit de lire une image voisine dans WebGL : elle prend la copie en ligne.
-const IMAGES=location.protocol==='file:'?'https://voyages.galpascual.ch/':'photos/globe/', SOLEIL=[.34,.56,.755];
+const IMAGES=location.protocol==='file:'?'https://galpascual.ch/afrique/photos/globe/':'photos/globe/', SOLEIL=[.34,.56,.755];
 const FRAG=`#version 300 es
 precision highp float;
 uniform vec2 c,rot;uniform float r,px,nuages;uniform vec3 sol,ok;uniform sampler2D jour,nuit,cl;out vec4 o;

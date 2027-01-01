@@ -7,7 +7,7 @@
 # -------------------------
 # L'équipage télécharge l'app par un lien PERMANENT :
 #
-#   https://github.com/CartmanRolex/AfricaTrip/releases/latest/download/expedition-afrique.apk
+#   https://github.com/CartmanRolex/afrique/releases/latest/download/expedition-afrique.apk
 #
 # GitHub résout ce lien par NOM DE FICHIER EXACT dans la dernière release. Une
 # release publiée avec `expedition-afrique-2.9.0.apk` — un nom qui semble plus
@@ -22,7 +22,7 @@ cd "$(dirname "$0")/.."
 
 ASSET=expedition-afrique.apk     # NE PAS versionner ce nom : voir ci-dessus
 APK=app/android/app/build/outputs/apk/debug/app-debug.apk
-LIEN="https://github.com/CartmanRolex/AfricaTrip/releases/latest/download/$ASSET"
+LIEN="https://github.com/CartmanRolex/afrique/releases/latest/download/$ASSET"
 
 TITRE=${1:?usage: bash app/release.sh "Titre" [notes.md]}
 NOTES=${2:-}

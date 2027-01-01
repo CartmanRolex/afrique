@@ -808,7 +808,7 @@ Key JS structures (all near the top of the script):
   behind the Earth (`.globe-derriere`); lines are cut at the horizon.
 - Drag, wheel and pinch are its own; Leaflet's handlers are off.
   `map.dragging.moved()` still tells Leaflet to ignore the click ending a drag.
-- Opened from `file://`, textures come from https://voyages.galpascual.ch/ (CORS).
+- Opened from `file://`, textures come from https://galpascual.ch/afrique/photos/globe/ (CORS).
 - Rendering engine shared in spirit with `Carnets/site/terre.js` (not in this repo).
 
 ### `build.py`

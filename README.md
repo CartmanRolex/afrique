@@ -1,6 +1,6 @@
 # Voyage en Afrique — interactive trip map
 
-### ▶ [**Open the live map**](https://cartmanrolex.github.io/AfricaTrip/)
+### ▶ [**Open the live map**](https://galpascual.ch/afrique/)
 
 Nothing to install, works on a phone. That link is the site — everything below
 is for people who want to change it.
@@ -11,7 +11,7 @@ on a map and who is in each car on any given day.
 
 ## Open it
 
-The published site is <https://cartmanrolex.github.io/AfricaTrip/>, served by
+The published site is <https://galpascual.ch/afrique/>, served by
 GitHub Pages from `index.html` at the repo root.
 
 `voyage-afrique.html` is the same page as a standalone file you can open from
@@ -41,8 +41,8 @@ GPS fix.
 The current APK is published in GitHub Releases so every crew member can
 download it without building the project:
 
-- [Download `expedition-afrique.apk`](https://github.com/CartmanRolex/AfricaTrip/releases/latest/download/expedition-afrique.apk)
-- [Open the release page](https://github.com/CartmanRolex/AfricaTrip/releases/latest)
+- [Download `expedition-afrique.apk`](https://github.com/CartmanRolex/afrique/releases/latest/download/expedition-afrique.apk)
+- [Open the release page](https://github.com/CartmanRolex/afrique/releases/latest)
 
 Android may ask for permission to install an app downloaded outside the Play
 Store. Existing installations must be replaced manually when a new APK is

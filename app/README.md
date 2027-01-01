@@ -147,8 +147,8 @@ déjà installée ne récupère pas automatiquement ces fichiers.
 
 La version distribuée à l'équipage est publiée sur GitHub Releases :
 
-- [Télécharger la dernière APK](https://github.com/CartmanRolex/AfricaTrip/releases/latest/download/expedition-afrique.apk)
-- [Voir la dernière release](https://github.com/CartmanRolex/AfricaTrip/releases/latest)
+- [Télécharger la dernière APK](https://github.com/CartmanRolex/afrique/releases/latest/download/expedition-afrique.apk)
+- [Voir la dernière release](https://github.com/CartmanRolex/afrique/releases/latest)
 
 ## PWA iPhone
 
